@@ -6,14 +6,14 @@
 
 **Food delivery for Kosovo: fast to order from, fair to pay for, and easy to run a restaurant on.**
 
-[![CI](https://github.com/ArtinKastrati/ai-mobile-artin/actions/workflows/ci.yml/badge.svg)](https://github.com/ArtinKastrati/ai-mobile-artin/actions/workflows/ci.yml)
+[![CI](https://github.com/ArtinKastrati/FoodRush/actions/workflows/ci.yml/badge.svg)](https://github.com/ArtinKastrati/FoodRush/actions/workflows/ci.yml)
 ![Expo SDK 54](https://img.shields.io/badge/Expo-SDK%2054-000020?logo=expo&logoColor=white)
 ![React Native](https://img.shields.io/badge/React%20Native-0.81-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres-3FCF8E?logo=supabase&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-live-000?logo=vercel&logoColor=white)
 
-### [Open the live app →](https://ai-mobile-artin.vercel.app)
+### [Open the live app →](https://foodrush-ks.vercel.app)
 
 One codebase for **iPhone, Android and the web**, in **English and Albanian**, light and dark.
 
@@ -174,8 +174,8 @@ docs/screenshots/    Images for this README
 **You need** Node.js 20+ and a free [Supabase](https://supabase.com) project.
 
 ```bash
-git clone https://github.com/ArtinKastrati/ai-mobile-artin.git
-cd ai-mobile-artin
+git clone https://github.com/ArtinKastrati/FoodRush.git
+cd FoodRush
 npm install
 cp .env.example .env      # then fill in your Supabase URL and anon key
 ```

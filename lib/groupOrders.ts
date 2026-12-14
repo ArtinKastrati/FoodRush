@@ -112,7 +112,7 @@ export async function markGroupOrdered(code: string, orderId: string) {
 /** Link friends can open (the web app works on every phone). */
 export function groupShareLink(code: string) {
   const origin =
-    Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'https://ai-mobile-artin.vercel.app';
+    Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'https://foodrush-ks.vercel.app';
   return `${origin}/group/${code}`;
 }
 

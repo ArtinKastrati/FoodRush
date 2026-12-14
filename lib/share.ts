@@ -23,5 +23,5 @@ export async function shareLink(message: string, link: string): Promise<'shared'
 }
 
 export function appOrigin(): string {
-  return Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'https://ai-mobile-artin.vercel.app';
+  return Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'https://foodrush-ks.vercel.app';
 }
