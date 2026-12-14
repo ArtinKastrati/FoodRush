@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator, FlatList, Platform, StyleSheet } from 'react-native';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
+import { View, Text, ScrollView, Pressable, ActivityIndicator, FlatList, Platform, StyleSheet, AppState } from 'react-native';
 import { Alert } from '@/lib/alert';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -110,7 +110,9 @@ export default function AdminScreen() {
     if (isSuperAdmin || isRestAdmin || isEmployee) {
       fetchAllOrders();
     }
-  }, [activeRole, isSuperAdmin, isRestAdmin, isEmployee, authLoading, dataLoading]);
+    // session and restaurant too: if either is restored after the first run,
+    // the list must be loaded again for the right account and restaurant
+  }, [activeRole, isSuperAdmin, isRestAdmin, isEmployee, authLoading, dataLoading, session?.user?.id, activeRestaurantId]);
 
   // Adjust active tab based on permissions when role changes
   useEffect(() => {
@@ -148,8 +150,14 @@ export default function AdminScreen() {
     }
   };
 
-  const fetchAllOrders = async () => {
-    setLoadingOrders(true);
+  // Only the newest request may update the list, so a slow older response
+  // can't replace newer data.
+  const ordersRequest = useRef(0);
+
+  /** quiet: background refresh, without the pull-to-refresh spinner. */
+  const fetchAllOrders = async (quiet = false) => {
+    const request = ++ordersRequest.current;
+    if (!quiet) setLoadingOrders(true);
     try {
       let query = supabase
         .from('orders')
@@ -161,18 +169,26 @@ export default function AdminScreen() {
       }
 
       const { data, error } = await query;
-      if (!error && data) {
-        setAllOrders(data.map(mapDbOrder));
+      if (request !== ordersRequest.current) return;
+      if (error) {
+        // keep showing what we have; the next refresh tries again
+        console.warn('Admin orders:', error.message);
+        return;
       }
+      setAllOrders((data ?? []).map(mapDbOrder));
     } catch (e) {
       console.error('Error fetching all orders', e);
     } finally {
-      setLoadingOrders(false);
+      if (!quiet) setLoadingOrders(false);
     }
   };
 
   // New orders and status changes arrive live (Supabase Realtime; RLS limits
-  // restaurant staff to their own restaurant's orders).
+  // restaurant staff to their own restaurant's orders). Realtime alone isn't
+  // enough: an order placed before the channel connects, or while the socket
+  // was down (a phone or tablet that went to sleep), would never show. So the
+  // list also reloads when the channel connects, when the app comes back to
+  // the front, and every 30 seconds while this screen is open.
   useEffect(() => {
     if (!session || !(isSuperAdmin || isRestAdmin || isEmployee)) return;
     const channel = supabase
@@ -190,15 +206,26 @@ export default function AdminScreen() {
             haptics.notificationSuccess();
             showNotification(t('admin.newOrderTitle'), t('admin.newOrderBody'));
           }
-          fetchAllOrders();
+          fetchAllOrders(true);
         }
       )
-      .subscribe();
+      .subscribe((status, err) => {
+        if (status === 'SUBSCRIBED') fetchAllOrders(true);
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('Live orders unavailable:', err?.message ?? status);
+        }
+      });
+    const poll = setInterval(() => fetchAllOrders(true), 30_000);
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') fetchAllOrders(true);
+    });
     return () => {
+      clearInterval(poll);
+      appState.remove();
       supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, isSuperAdmin, isRestAdmin, isEmployee, activeRestaurantId]);
+  }, [session?.user?.id, isSuperAdmin, isRestAdmin, isEmployee, activeRestaurantId]);
 
   const openManageUser = (u: Profile) => {
     haptics.light();
@@ -414,7 +441,7 @@ export default function AdminScreen() {
       keyExtractor={(o) => o.id}
       contentContainerStyle={s.list}
       showsVerticalScrollIndicator={false}
-      onRefresh={fetchAllOrders}
+      onRefresh={() => fetchAllOrders()}
       refreshing={loadingOrders}
       ListHeaderComponent={
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filterRow}>
@@ -770,7 +797,7 @@ export default function AdminScreen() {
             canPickRestaurant={isSuperAdmin}
             restaurantId={activeRestaurantId}
             refreshing={loadingOrders}
-            onRefresh={fetchAllOrders}
+            onRefresh={() => fetchAllOrders()}
           />
         )}
         {activeTab === 'foods' && !isEmployee && renderFoods()}
