@@ -69,14 +69,15 @@ export default function AddressesScreen() {
   };
 
   const handleSubmit = () => {
-    if (!label.trim() || !details.trim()) {
-      Alert.alert(t('common.error'), t('auth.fillAllFields'));
+    if (!details.trim()) {
+      Alert.alert(t('common.error'), t('addresses.detailsRequired'));
       return;
     }
     haptics.heavy();
 
     const payload = {
-      label: label.trim(),
+      // No label typed: name it after the street
+      label: label.trim() || details.split(',').find((part) => part.trim())?.trim() || details.trim(),
       details: details.trim(),
       notes: notes.trim() || undefined,
       ...(pin ? { lat: pin.lat, lng: pin.lng } : {}),
@@ -195,7 +196,7 @@ export default function AddressesScreen() {
               contentContainerStyle={{ gap: 16 }}
             >
               <View style={styles.formGroup}>
-                <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>{t('addresses.label')} *</Text>
+                <Text style={[styles.formLabel, { color: colors.mutedForeground }]}>{t('addresses.label')}</Text>
                 <TextInput
                   style={[
                     styles.formInput,
